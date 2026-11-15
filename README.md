@@ -55,14 +55,6 @@ In Myanmar's traditional real estate market, informal middlemen (*broker agents*
 
 ---
 
-## 👥 Demo Credentials & Separation of Duties
-
-| Role | Name | Email | Password | Special Permissions & Separation of Duties |
-| :--- | :--- | :--- | :--- | :--- |
-| **Platform Auditor (Admin)** | Admin Regulator | `admin@propdirect.com` | `password` | **Secondary Password: `admin1234`**.<br>Platform regulator only: audits transactions, reviews KYC queues, handles disputes. Cannot post listings, sign contracts, or view non-disputed private chats. |
-| **Verified Owner** | Daw Hlaing Moe | `owner@propdirect.com` | `password` | Verified badge (`is_verified_owner: true`). Manages properties, reviews viewing requests, authors lease contracts, approves rent payment slips. |
-| **Tenant & Seeker** | Ko Kyaw Swar | `seeker@propdirect.com` | `password` | Profile complete (`is_profile_complete: true`). Active contract `CNT-2026-001`, active rent ledger, viewing requests, and lawyer bookings. |
-| **Licensed Advocate** | Daw Mya Mya | `lawyer1@propdirect.com` | `password` | Approved advocate profile (`LL.B, D.B.L`). Reviews legal inquiries, quotes consultation fees, conducts property title verifications. |
 
 > [!TIP]
 > **Instant 1-Click Demo Switcher**: When running the app, click the floating **"⚡ Demo Role Switcher"** widget in the bottom-right corner to instantly jump into any of the 4 accounts without typing passwords!
