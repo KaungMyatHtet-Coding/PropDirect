@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { usePage, Link } from '@inertiajs/react';
 import PublicNavbar from '@/Components/PublicNavbar';
 import ApplicationLogo from '@/Components/ApplicationLogo';
+import DemoRoleSwitcher from '@/Components/DemoRoleSwitcher';
 import { useLanguage } from '@/Contexts/LanguageContext';
 import {
     ShieldCheck,
@@ -149,6 +150,9 @@ export default function PublicLayout({ header, children }) {
                     </div>
                 </div>
             </footer>
+
+            {/* 1-Click Demo Portfolio Role Switcher */}
+            <DemoRoleSwitcher />
         </div>
     );
 }

@@ -13,6 +13,14 @@ import {
     Sparkles,
     Layers,
     Eye,
+    ShieldCheck,
+    Lock,
+    GitCompare,
+    BellRing,
+    Scale,
+    ArrowRight,
+    CheckCircle2,
+    Zap,
 } from 'lucide-react';
 
 export default function PropertiesIndex({ properties, filters }) {
@@ -105,7 +113,90 @@ export default function PropertiesIndex({ properties, filters }) {
         >
             <Head title="Browse Properties - PropDirect" />
 
-            <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+                {/* HERO SECTION */}
+                <div className="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-zinc-800 bg-gradient-to-br from-emerald-900/10 via-slate-50 to-teal-900/10 dark:from-emerald-950/40 dark:via-zinc-900 dark:to-teal-950/30 p-8 sm:p-12 text-center shadow-xs">
+                    <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                        <ShieldCheck className="h-4 w-4" />
+                        <span>Zero Brokers • 100% Verified Owners • Direct Lease Protection</span>
+                    </div>
+
+                    <h1 className="mt-4 text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-900 dark:text-white max-w-4xl mx-auto leading-tight">
+                        {lang === 'mm' ? (
+                            <>
+                                ရန်ကုန်တိုက်ရိုက်အိမ်ခြံမြေနှင့် စမတ်စာချုပ်စနစ် —{' '}
+                                <span className="bg-gradient-to-r from-emerald-600 to-teal-500 dark:from-emerald-400 dark:to-teal-300 bg-clip-text text-transparent">
+                                    ပွဲစားခမလို၊ အိမ်ရှင်တိုက်ရိုက်
+                                </span>
+                            </>
+                        ) : (
+                            <>
+                                Yangon's Direct P2P Real Estate & Smart Lease Platform —{' '}
+                                <span className="bg-gradient-to-r from-emerald-600 to-teal-500 dark:from-emerald-400 dark:to-teal-300 bg-clip-text text-transparent">
+                                    Zero Brokers, 100% Verified Owners
+                                </span>
+                            </>
+                        )}
+                    </h1>
+
+                    <p className="mt-3 text-xs sm:text-sm text-slate-600 dark:text-zinc-300 max-w-2xl mx-auto leading-relaxed">
+                        {lang === 'mm'
+                            ? 'အိမ်ရှင်စစ်မှန်ကြောင်း မှတ်ပုံတင်နှင့် YESC မီတာဘေလ်ဖြင့် စစ်ဆေးအတည်ပြုထားသော တိုက်ခန်း၊ ကွန်ဒို၊ လုံးချင်းများကို ကြားခံပွဲစားမလိုဘဲ တိုက်ရိုက်ဆက်သွယ်ငှားရမ်း/ဝယ်ယူနိုင်ပါသည်။'
+                            : 'Eliminate deceptive middlemen with NRC & YESC utility bill verified landlords, privacy contact unlocking, and version-tracked digital contracts with automated clause diff-tracking.'}
+                    </p>
+
+                    {/* 4 Pillars Interactive Feature Highlights Strip */}
+                    <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-left">
+                        <div className="rounded-2xl border border-slate-200/80 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 p-4 shadow-2xs">
+                            <div className="h-9 w-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-2">
+                                <ShieldCheck className="h-4.5 w-4.5" />
+                            </div>
+                            <div className="text-xs font-bold text-slate-900 dark:text-white">
+                                Strict Anti-Broker KYC
+                            </div>
+                            <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">
+                                NRC & YESC electricity meter bill verified genuine property owners.
+                            </p>
+                        </div>
+
+                        <div className="rounded-2xl border border-slate-200/80 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 p-4 shadow-2xs">
+                            <div className="h-9 w-9 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-600 dark:text-blue-400 mb-2">
+                                <Lock className="h-4.5 w-4.5" />
+                            </div>
+                            <div className="text-xs font-bold text-slate-900 dark:text-white">
+                                Privacy Phone Masking
+                            </div>
+                            <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">
+                                Contact numbers shielded from scrapers until viewing is confirmed.
+                            </p>
+                        </div>
+
+                        <div className="rounded-2xl border border-slate-200/80 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 p-4 shadow-2xs">
+                            <div className="h-9 w-9 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-600 dark:text-purple-400 mb-2">
+                                <GitCompare className="h-4.5 w-4.5" />
+                            </div>
+                            <div className="text-xs font-bold text-slate-900 dark:text-white">
+                                Visual Contract Diff-Tracker
+                            </div>
+                            <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">
+                                Side-by-side red/green clause & financial delta engine across revisions.
+                            </p>
+                        </div>
+
+                        <div className="rounded-2xl border border-slate-200/80 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 p-4 shadow-2xs">
+                            <div className="h-9 w-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400 mb-2">
+                                <BellRing className="h-4.5 w-4.5" />
+                            </div>
+                            <div className="text-xs font-bold text-slate-900 dark:text-white">
+                                Auto Rent & Expiry Reminders
+                            </div>
+                            <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">
+                                KBZPay/WavePay slips, digital receipts & Telegram bot alerts.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
                 {/* 1. Primary Search & Quick Filters Bar */}
                 <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs sm:p-5 transition-colors">
                     <form onSubmit={handleSearchSubmit} className="space-y-4">
@@ -554,6 +645,86 @@ export default function PropertiesIndex({ properties, filters }) {
                         ))}
                     </div>
                 )}
+
+                {/* VERIFIED LAWYERS PREVIEW STRIP */}
+                <div className="mt-12 rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-xs">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-zinc-800 pb-5">
+                        <div>
+                            <div className="flex items-center gap-2">
+                                <span className="h-2 w-2 rounded-full bg-amber-500" />
+                                <span className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                                    Legal Consultation Desk
+                                </span>
+                            </div>
+                            <h3 className="text-lg font-black text-slate-900 dark:text-white mt-1">
+                                {lang === 'mm' ? 'တရားလွှတ်တော်ရှေ့နေများနှင့် အထက်တန်းရှေ့နေများ' : 'Bar Council Licensed Advocates & Pleaders'}
+                            </h3>
+                            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                                Verified legal professionals for Yangon property title deed checks, 60-year grant audits, and lease witnessing.
+                            </p>
+                        </div>
+
+                        <Link
+                            href={route('lawyers.index')}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800 px-4 py-2 text-xs font-bold text-amber-800 dark:text-amber-300 transition shrink-0"
+                        >
+                            <span>View All Verified Lawyers</span>
+                            <ArrowRight className="h-4 w-4" />
+                        </Link>
+                    </div>
+
+                    <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-800/40 p-4 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="h-11 w-11 rounded-xl bg-slate-800 text-amber-400 flex items-center justify-center font-bold text-sm">
+                                    DM
+                                </div>
+                                <div>
+                                    <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                        <span>Daw Mya Mya</span>
+                                        <span className="rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.2 text-[9px] font-bold">
+                                            Advocate
+                                        </span>
+                                    </div>
+                                    <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5 font-mono">
+                                        Lic: ADV-10492/2012 • Yangon Bar Council
+                                    </div>
+                                </div>
+                            </div>
+                            <Link
+                                href={route('lawyers.index')}
+                                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-2xs"
+                            >
+                                Inquire
+                            </Link>
+                        </div>
+
+                        <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-800/40 p-4 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="h-11 w-11 rounded-xl bg-slate-800 text-amber-400 flex items-center justify-center font-bold text-sm">
+                                    UK
+                                </div>
+                                <div>
+                                    <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                        <span>U Kyaw Swar</span>
+                                        <span className="rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 px-1.5 py-0.2 text-[9px] font-bold">
+                                            HGP Pleader
+                                        </span>
+                                    </div>
+                                    <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5 font-mono">
+                                        Lic: HGP-24810/2018 • Yangon Bar Council
+                                    </div>
+                                </div>
+                            </div>
+                            <Link
+                                href={route('lawyers.index')}
+                                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-2xs"
+                            >
+                                Inquire
+                            </Link>
+                        </div>
+                    </div>
+                </div>
             </div>
         </PublicLayout>
     );

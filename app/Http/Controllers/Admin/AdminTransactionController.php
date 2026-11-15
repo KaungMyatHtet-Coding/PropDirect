@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Contract;
 use App\Models\LawyerInquiry;
+use App\Models\ReminderLog;
+use App\Models\RentPayment;
 use App\Models\ViewingRequest;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -43,6 +45,21 @@ class AdminTransactionController extends Controller
             ->latest()
             ->paginate(10, ['*'], 'contracts_page');
 
+        $rentPayments = RentPayment::with([
+            'contract.property:id,title,township',
+            'contract.owner:id,name,email',
+            'contract.tenant:id,name,email',
+        ])
+            ->latest()
+            ->paginate(10, ['*'], 'rent_page');
+
+        $reminderLogs = ReminderLog::with([
+            'contract:id,contract_code',
+            'recipient:id,name,email',
+        ])
+            ->latest()
+            ->paginate(10, ['*'], 'reminders_page');
+
         $metrics = [
             'total_viewings' => ViewingRequest::count(),
             'accepted_viewings' => ViewingRequest::where('status', 'accepted')->count(),
@@ -54,12 +71,18 @@ class AdminTransactionController extends Controller
             'total_contracts' => Contract::count(),
             'active_contracts' => Contract::where('status', 'active')->count(),
             'pending_contracts' => Contract::whereIn('status', ['pending_tenant', 'revision_requested'])->count(),
+            'total_rent_collected' => (float) RentPayment::where('status', 'paid')->sum('amount'),
+            'under_review_payments' => RentPayment::where('status', 'under_review')->count(),
+            'overdue_payments' => RentPayment::where('status', 'overdue')->count(),
+            'total_reminders_dispatched' => ReminderLog::count(),
         ];
 
         return Inertia::render('Admin/Transactions/Index', [
             'viewings' => $viewings,
             'inquiries' => $inquiries,
             'contracts' => $contracts,
+            'rentPayments' => $rentPayments,
+            'reminderLogs' => $reminderLogs,
             'metrics' => $metrics,
         ]);
     }

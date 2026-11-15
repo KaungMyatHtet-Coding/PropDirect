@@ -24,6 +24,10 @@ class ViewingRequest extends Model
         'message',
         'status',
         'contact_unlocked',
+        'is_disputed',
+        'dispute_reason',
+        'disputed_by',
+        'disputed_at',
     ];
 
     protected function casts(): array
@@ -32,6 +36,8 @@ class ViewingRequest extends Model
             'preferred_date' => 'date',
             'rescheduled_date' => 'date',
             'contact_unlocked' => 'boolean',
+            'is_disputed' => 'boolean',
+            'disputed_at' => 'datetime',
         ];
     }
 
@@ -53,6 +59,11 @@ class ViewingRequest extends Model
     public function messages(): HasMany
     {
         return $this->hasMany(ViewingMessage::class);
+    }
+
+    public function disputedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'disputed_by');
     }
 
     public function contract(): HasOne

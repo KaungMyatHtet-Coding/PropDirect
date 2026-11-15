@@ -5,7 +5,7 @@ import TextInput from '@/Components/TextInput';
 import { Transition } from '@headlessui/react';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { Camera, CheckCircle2, AlertCircle, User, Briefcase, MapPin, Phone, CreditCard } from 'lucide-react';
+import { Camera, CheckCircle2, AlertCircle, User, Briefcase, MapPin, Phone, CreditCard, Send } from 'lucide-react';
 import { useLanguage } from '@/Contexts/LanguageContext';
 
 export default function UpdateProfileInformation({
@@ -28,6 +28,7 @@ export default function UpdateProfileInformation({
             nrc_number: user.nrc_number || '',
             occupation: user.occupation || '',
             current_address: user.current_address || '',
+            telegram_chat_id: user.telegram_chat_id || '',
             avatar: null,
         });
 
@@ -250,6 +251,36 @@ export default function UpdateProfileInformation({
                             />
                         </div>
                         <InputError className="mt-2" message={errors.current_address} />
+                    </div>
+                </div>
+
+                {/* Telegram Bot Integration for Rent Reminders */}
+                <div className="p-4 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 space-y-2">
+                    <div className="flex items-center gap-2">
+                        <Send className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                        <span className="text-xs font-bold text-blue-900 dark:text-blue-200">
+                            Telegram Instant Rent & Expiry Reminders (Zero Cost)
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300">
+                            Optional
+                        </span>
+                    </div>
+                    <p className="text-[11px] text-blue-700 dark:text-blue-300 leading-relaxed">
+                        Connect your Telegram Chat ID to automatically receive rent due alerts, overdue notices, and 30-day lease contract expiry countdowns directly in your Telegram messenger.
+                    </p>
+                    <div className="pt-1">
+                        <InputLabel htmlFor="telegram_chat_id" value="Telegram Chat ID (e.g. from @userinfobot)" />
+                        <div className="relative mt-1">
+                            <Send className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-zinc-500" />
+                            <TextInput
+                                id="telegram_chat_id"
+                                className="block w-full pl-9 font-mono rounded-xl text-xs"
+                                placeholder="e.g. 123456789"
+                                value={data.telegram_chat_id}
+                                onChange={(e) => setData('telegram_chat_id', e.target.value)}
+                            />
+                        </div>
+                        <InputError className="mt-2" message={errors.telegram_chat_id} />
                     </div>
                 </div>
 

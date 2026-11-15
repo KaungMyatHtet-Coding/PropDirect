@@ -294,6 +294,53 @@ export default function PropertyShow({
                                 </div>
                             )}
 
+                            {/* Workflow Distinction Badge (Rent vs Sale) */}
+                            <div className="mt-4">
+                                {property.listing_type === 'rent' ? (
+                                    <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5 space-y-2">
+                                        <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                                            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                                            <span>Direct Lease Workflow (တိုက်ရိုက်အငှား)</span>
+                                        </div>
+                                        <div className="flex flex-col gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                            <span className="flex items-center gap-1.5">
+                                                <span className="rounded bg-white dark:bg-zinc-900 px-1.5 py-0.5 text-[10px] font-mono border border-emerald-300 dark:border-emerald-800">1</span>
+                                                <span>Book Viewing & Unlock Contact</span>
+                                            </span>
+                                            <span className="flex items-center gap-1.5">
+                                                <span className="rounded bg-white dark:bg-zinc-900 px-1.5 py-0.5 text-[10px] font-mono border border-emerald-300 dark:border-emerald-800">2</span>
+                                                <span>Smart Digital Lease & Diff-Tracker</span>
+                                            </span>
+                                            <span className="flex items-center gap-1.5">
+                                                <span className="rounded bg-white dark:bg-zinc-900 px-1.5 py-0.5 text-[10px] font-mono border border-emerald-300 dark:border-emerald-800">3</span>
+                                                <span>Monthly Rent Ledger (KBZ/Wave)</span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="rounded-xl border border-blue-200 dark:border-blue-800/80 bg-blue-50/70 dark:bg-blue-950/30 p-3.5 space-y-2">
+                                        <div className="flex items-center gap-1.5 text-xs font-bold text-blue-800 dark:text-blue-300">
+                                            <span className="h-2 w-2 rounded-full bg-blue-500 animate-pulse" />
+                                            <span>Direct Sale Workflow (တိုက်ရိုက်အရောင်း)</span>
+                                        </div>
+                                        <div className="flex flex-col gap-1 text-[11px] font-semibold text-blue-700 dark:text-blue-300">
+                                            <span className="flex items-center gap-1.5">
+                                                <span className="rounded bg-white dark:bg-zinc-900 px-1.5 py-0.5 text-[10px] font-mono border border-blue-300 dark:border-blue-800">1</span>
+                                                <span>Book Viewing & Meet Landlord</span>
+                                            </span>
+                                            <span className="flex items-center gap-1.5">
+                                                <span className="rounded bg-white dark:bg-zinc-900 px-1.5 py-0.5 text-[10px] font-mono border border-blue-300 dark:border-blue-800">2</span>
+                                                <span>Hire Verified Lawyer (Grant & Title Check)</span>
+                                            </span>
+                                            <span className="flex items-center gap-1.5">
+                                                <span className="rounded bg-white dark:bg-zinc-900 px-1.5 py-0.5 text-[10px] font-mono border border-blue-300 dark:border-blue-800">3</span>
+                                                <span>Direct Ownership Transfer (No Monthly Rent)</span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
                             {/* Contact Box (Masked vs Unlocked) */}
                             <div className="mt-5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-800/60 p-4">
                                 <div className="flex items-center justify-between">

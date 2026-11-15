@@ -9,6 +9,8 @@ use App\Models\LawyerInquiry;
 use App\Models\LawyerProfile;
 use App\Models\OwnerVerification;
 use App\Models\Property;
+use App\Models\ReminderLog;
+use App\Models\RentPayment;
 use App\Models\SearchLog;
 use App\Models\User;
 use App\Models\ViewingMessage;
@@ -31,6 +33,7 @@ class DatabaseSeeder extends Seeder
         Storage::disk('public')->makeDirectory('properties');
         Storage::disk('public')->makeDirectory('verifications/nrc');
         Storage::disk('public')->makeDirectory('verifications/utility_bills');
+        Storage::disk('public')->makeDirectory('payment_proofs');
 
         // Helper to generate a placeholder PNG image
         $createDummyImage = function (string $relativePath, string $title, string $subtitle, string $badge = 'PROPDIRECT VERIFIED', string $bgColorHex = '#1e293b', int $width = 700, int $height = 440) {
@@ -103,6 +106,22 @@ class DatabaseSeeder extends Seeder
             '#134e4a'
         );
 
+        // Payment Proofs
+        $createDummyImage(
+            'payment_proofs/dummy_kbzpay_proof.png',
+            'KBZPAY OFFICIAL TRANSACTION SLIP',
+            'TxID: 20261005998877 | Amount: 450,000 MMK | To: Daw Hlaing Moe',
+            'KBZPAY SUCCESSFUL TRANSFER',
+            '#0284c7'
+        );
+        $createDummyImage(
+            'payment_proofs/dummy_wavepay_proof.png',
+            'WAVEPAY MONEY TRANSFER SLIP',
+            'TxID: 20261105445566 | Amount: 450,000 MMK | To: Daw Hlaing Moe',
+            'WAVEPAY CONFIRMED TRANSFER',
+            '#eab308'
+        );
+
         // Avatars
         $createDummyImage('avatars/dummy_admin.png', 'ADMINISTRATOR AVATAR', 'PropDirect System Operations', 'AUTHENTICATED ADMIN', '#1e1b4b', 400, 400);
         $createDummyImage('avatars/dummy_owner.png', 'DAW HLAING MOE', 'Verified Property Owner', 'AUTHENTICATED OWNER', '#064e3b', 400, 400);
@@ -162,6 +181,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Daw Hlaing Moe',
                 'phone' => '09111222333',
+                'telegram_chat_id' => '123456789',
                 'password' => Hash::make('password'),
                 'role' => 'owner',
                 'is_verified_owner' => true,
@@ -194,6 +214,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Ko Kyaw Swar',
                 'phone' => '09444555666',
+                'telegram_chat_id' => '987654321',
                 'password' => Hash::make('password'),
                 'role' => 'seeker',
                 'is_verified_owner' => false,
@@ -225,6 +246,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Ma Thinzar Nwe',
                 'phone' => '09333444555',
+                'telegram_chat_id' => '987654321',
                 'password' => Hash::make('password'),
                 'role' => 'seeker',
                 'is_verified_owner' => false,
@@ -597,12 +619,12 @@ class DatabaseSeeder extends Seeder
         $yankinProp = Property::where('slug', 'luxury-yankin-sedona-facing-condo-reserved-parking')->first();
         $northDagonProp = Property::where('slug', 'prime-40x60-north-dagon-landed-property-60-year-grant-title')->first();
 
-        // 9.1 Accepted viewing request with unlocked contact & chat thread
+        // 9.1 Accepted viewing request with unlocked contact & chat thread (Seeker Ko Kyaw Swar)
         if ($sanchaungProp) {
             $acceptedViewing = ViewingRequest::updateOrCreate(
                 [
                     'property_id' => $sanchaungProp->id,
-                    'seeker_id' => $tenant->id,
+                    'seeker_id' => $seeker->id,
                 ],
                 [
                     'owner_id' => $owner->id,
@@ -611,56 +633,76 @@ class DatabaseSeeder extends Seeder
                     'message' => 'Hello Daw Hlaing Moe, I work nearby at Kamayut and would like to inspect the unit and test the lift backup generator.',
                     'status' => 'accepted',
                     'contact_unlocked' => true,
+                    'is_disputed' => false,
                 ]
             );
 
             // Seed P2P Chat Messages
             ViewingMessage::create([
                 'viewing_request_id' => $acceptedViewing->id,
-                'sender_id' => $tenant->id,
-                'message' => 'မင်္ဂလာပါ ဒေါ်လှိုင်မိုးရှင့်၊ မနက်ဖြန် မနက် ၁၀ နာရီလောက် လာကြည့်လို့ရမလားရှင်။',
+                'sender_id' => $seeker->id,
+                'message' => 'မင်္ဂလာပါ ဒေါ်လှိုင်မိုးခင်ဗျာ၊ မနက်ဖြန် မနက် ၁၀ နာရီလောက် လာကြည့်လို့ရမလားခင်ဗျာ။',
                 'created_at' => Carbon::now()->subHours(5),
             ]);
 
             ViewingMessage::create([
                 'viewing_request_id' => $acceptedViewing->id,
                 'sender_id' => $owner->id,
-                'message' => 'ရပါတယ် မသဥ္ဇာနွယ်။ တိုက်ခန်းမှာ အဆင်သင့်ရှိနေပါမယ်။ ဖုန်းနံပါတ် တိုက်ရိုက်ခေါ်နိုင်ပါပြီနော်။',
+                'message' => 'ရပါတယ် ကိုကျော်စွာ။ တိုက်ခန်းမှာ အဆင်သင့်ရှိနေပါမယ်။ ဖုန်းနံပါတ် တိုက်ရိုက်ခေါ်နိုင်ပါပြီနော်။',
                 'read_at' => Carbon::now()->subHours(3),
                 'created_at' => Carbon::now()->subHours(4),
             ]);
 
             ViewingMessage::create([
                 'viewing_request_id' => $acceptedViewing->id,
-                'sender_id' => $tenant->id,
-                'message' => 'ကျေးဇူးတင်ပါတယ်ရှင့်၊ မနက်ဖြန် အရောက်လာပါမယ်။',
+                'sender_id' => $seeker->id,
+                'message' => 'ကျေးဇူးတင်ပါတယ်ခင်ဗျာ၊ မနက်ဖြန် အရောက်လာပါမယ်။',
                 'created_at' => Carbon::now()->subHours(2),
             ]);
         }
 
-        // 9.2 Pending viewing request (Seeker Ko Kyaw Swar)
-        if ($sanchaungProp) {
-            ViewingRequest::updateOrCreate(
+        // 9.2 Disputed Viewing Request (For Recruiter Privacy & Audit Investigation Showcase)
+        if ($yankinProp) {
+            $disputedViewing = ViewingRequest::updateOrCreate(
                 [
-                    'property_id' => $sanchaungProp->id,
-                    'seeker_id' => $seeker->id,
+                    'property_id' => $yankinProp->id,
+                    'seeker_id' => $tenant->id,
                 ],
                 [
                     'owner_id' => $owner->id,
-                    'preferred_date' => Carbon::now()->addDays(3)->toDateString(),
-                    'preferred_time' => 'Evening (5:00 PM - 7:00 PM)',
-                    'message' => 'Would like to visit this weekend after office hours.',
-                    'status' => 'pending',
-                    'contact_unlocked' => false,
+                    'preferred_date' => Carbon::now()->subDays(2)->toDateString(),
+                    'preferred_time' => 'Morning (9:00 AM - 12:00 PM)',
+                    'message' => 'Interested in the Yankin Condo unit with backup generator.',
+                    'status' => 'accepted',
+                    'contact_unlocked' => true,
+                    'is_disputed' => true,
+                    'dispute_reason' => 'Broker Impersonation: Landlord demanded a 1-month unofficial agent commission fee outside the platform and threatened to cancel viewing.',
+                    'disputed_by' => $tenant->id,
+                    'disputed_at' => Carbon::now()->subHours(10),
                 ]
             );
+
+            ViewingMessage::create([
+                'viewing_request_id' => $disputedViewing->id,
+                'sender_id' => $tenant->id,
+                'message' => 'Hello, I received your call asking for a 1-month commission fee upfront. PropDirect is a zero-broker platform. Please confirm the fee terms.',
+                'created_at' => Carbon::now()->subHours(12),
+            ]);
+
+            ViewingMessage::create([
+                'viewing_request_id' => $disputedViewing->id,
+                'sender_id' => $owner->id,
+                'message' => 'All units in this area require service compensation fees before viewing keys can be handed over.',
+                'created_at' => Carbon::now()->subHours(11),
+            ]);
         }
 
-        // 9.3 Rescheduled viewing request (Tenant Ma Thinzar Nwe for Yankin Condo)
-        if ($yankinProp) {
+        // 9.3 Rescheduled viewing request (Tenant Ma Thinzar Nwe for Tamwe Unit)
+        $tamweProp = Property::where('slug', 'like', '%tamwe%')->first();
+        if ($tamweProp) {
             ViewingRequest::updateOrCreate(
                 [
-                    'property_id' => $yankinProp->id,
+                    'property_id' => $tamweProp->id,
                     'seeker_id' => $tenant->id,
                 ],
                 [
@@ -670,9 +712,10 @@ class DatabaseSeeder extends Seeder
                     'rescheduled_date' => Carbon::now()->addDays(3)->toDateString(),
                     'rescheduled_time' => 'Afternoon (1:00 PM - 5:00 PM)',
                     'owner_note' => 'I have a bank appointment in the morning. Please come in the afternoon instead.',
-                    'message' => 'Interested in the reserved car parking.',
+                    'message' => 'Interested in the furnished Tamwe 1st floor unit.',
                     'status' => 'rescheduled',
                     'contact_unlocked' => false,
+                    'is_disputed' => false,
                 ]
             );
         }
@@ -725,7 +768,7 @@ class DatabaseSeeder extends Seeder
                 [
                     'property_id' => $sanchaungProp->id,
                     'owner_id' => $owner->id,
-                    'tenant_id' => $tenant->id,
+                    'tenant_id' => $seeker->id,
                     'viewing_request_id' => $acceptedViewing?->id,
                     'start_date' => Carbon::now()->startOfMonth()->toDateString(),
                     'end_date' => Carbon::now()->startOfMonth()->addYear()->subDay()->toDateString(),
@@ -819,7 +862,7 @@ class DatabaseSeeder extends Seeder
                         ],
                     ],
                     'change_summary' => 'Rent decreased by 30,000 Ks (-6.3%). Deposit decreased by 510,000 Ks (-53.1%). Rent due day changed from 1st to 5th. Advance months reduced from 3 to 1 month.',
-                    'created_by' => $tenant->id,
+                    'created_by' => $seeker->id,
                     'created_at' => Carbon::now()->subDays(3),
                 ]
             );
@@ -868,6 +911,122 @@ class DatabaseSeeder extends Seeder
 
             // Mark property rented
             $sanchaungProp->update(['status' => 'rented']);
+
+            // Phase 5: Seed Rent Ledger & Reminder Logs for CNT-2026-001
+            $month1 = Carbon::now()->subMonths(2)->format('Y-m');
+            $month2 = Carbon::now()->subMonths(1)->format('Y-m');
+            $month3 = Carbon::now()->format('Y-m');
+            $month4 = Carbon::now()->addMonth()->format('Y-m');
+
+            // 1. Month 1: Paid via KBZPay with Receipt
+            $payment1 = RentPayment::updateOrCreate(
+                ['contract_id' => $contract1->id, 'billing_month' => $month1],
+                [
+                    'due_date' => Carbon::now()->subMonths(2)->day(5)->toDateString(),
+                    'amount' => 450000.00,
+                    'status' => 'paid',
+                    'payment_method' => 'kbzpay',
+                    'transaction_reference' => 'KBZ-998877',
+                    'payment_proof_image' => 'payment_proofs/dummy_kbzpay_proof.png',
+                    'tenant_note' => 'First month rent paid via KBZPay QuickPay.',
+                    'owner_remark' => 'Confirmed received in KBZPay wallet. Receipt issued.',
+                    'receipt_number' => 'RCP-202610-001',
+                    'verified_by' => $owner->id,
+                    'paid_at' => Carbon::now()->subMonths(2)->day(4)->setHour(14)->setMinute(30),
+                    'reminder_sent' => true,
+                ]
+            );
+
+            // 2. Month 2: Under Review via WavePay
+            $payment2 = RentPayment::updateOrCreate(
+                ['contract_id' => $contract1->id, 'billing_month' => $month2],
+                [
+                    'due_date' => Carbon::now()->subMonths(1)->day(5)->toDateString(),
+                    'amount' => 450000.00,
+                    'status' => 'under_review',
+                    'payment_method' => 'wavepay',
+                    'transaction_reference' => 'WAVE-445566',
+                    'payment_proof_image' => 'payment_proofs/dummy_wavepay_proof.png',
+                    'tenant_note' => 'Transferred via WavePay on 5th Nov. Please confirm receipt.',
+                    'owner_remark' => null,
+                    'receipt_number' => null,
+                    'verified_by' => null,
+                    'paid_at' => null,
+                    'reminder_sent' => true,
+                ]
+            );
+
+            // 3. Month 3: Pending past due (ready for auto-scanner to flag as overdue)
+            $payment3 = RentPayment::updateOrCreate(
+                ['contract_id' => $contract1->id, 'billing_month' => $month3],
+                [
+                    'due_date' => Carbon::now()->subDays(2)->toDateString(),
+                    'amount' => 450000.00,
+                    'status' => 'pending',
+                    'payment_method' => null,
+                    'transaction_reference' => null,
+                    'payment_proof_image' => null,
+                    'tenant_note' => null,
+                    'owner_remark' => null,
+                    'receipt_number' => null,
+                    'verified_by' => null,
+                    'paid_at' => null,
+                    'reminder_sent' => false,
+                ]
+            );
+
+            // 4. Month 4: Upcoming rent
+            RentPayment::updateOrCreate(
+                ['contract_id' => $contract1->id, 'billing_month' => $month4],
+                [
+                    'due_date' => Carbon::now()->addMonth()->day(5)->toDateString(),
+                    'amount' => 450000.00,
+                    'status' => 'pending',
+                    'payment_method' => null,
+                    'transaction_reference' => null,
+                    'payment_proof_image' => null,
+                    'tenant_note' => null,
+                    'owner_remark' => null,
+                    'receipt_number' => null,
+                    'verified_by' => null,
+                    'paid_at' => null,
+                    'reminder_sent' => false,
+                ]
+            );
+
+            // Seed 3 Realistic Outbound Reminder Logs
+            ReminderLog::create([
+                'contract_id' => $contract1->id,
+                'rent_payment_id' => null,
+                'recipient_id' => $seeker->id,
+                'reminder_type' => 'contract_expiring_15d',
+                'channel' => 'both',
+                'message_payload' => "⏳ [PropDirect Contract Expiry Notice]\nLease agreement CNT-2026-001 for 'Padonmar Elegant Apartment' will expire soon.\nအိမ်ငှားစာချုပ် သက်တမ်းကုန်ဆုံးရန် ၁၅ ရက်သာ ကျန်ရှိပါတော့သည်။ PropDirect ပလက်ဖောင်းတွင် ဆက်လက်ဆောင်ရွက်နိုင်ပါသည်။",
+                'telegram_status' => 'simulated_local',
+                'created_at' => Carbon::now()->subDays(2),
+            ]);
+
+            ReminderLog::create([
+                'contract_id' => $contract1->id,
+                'rent_payment_id' => $payment2->id,
+                'recipient_id' => $seeker->id,
+                'reminder_type' => 'rent_upcoming',
+                'channel' => 'both',
+                'message_payload' => "🔔 [PropDirect Rent Due Reminder]\nMonthly rent of 450,000 MMK for {$month2} is due on " . Carbon::now()->subMonths(1)->day(5)->toDateString() . ".\nလစဉ်အိမ်လခ ၄၅၀,၀၀၀ ကျပ် ပေးသွင်းရန် ရက်နီးကပ်လာပါပြီ။",
+                'telegram_status' => 'simulated_local',
+                'created_at' => Carbon::now()->subDays(7),
+            ]);
+
+            ReminderLog::create([
+                'contract_id' => $contract1->id,
+                'rent_payment_id' => $payment3->id,
+                'recipient_id' => $seeker->id,
+                'reminder_type' => 'rent_overdue',
+                'channel' => 'both',
+                'message_payload' => "⚠️ [PropDirect Overdue Rent Alert]\nRent of 450,000 MMK for month {$month3} is overdue. Please upload payment proof.\nအိမ်လခပေးသွင်းရန် ရက်ကျော်လွန်နေပါသည်။ KBZPay သို့မဟုတ် WavePay ဖြင့် ပေးသွင်းပြီး အထောက်အထား တင်ပေးပါရန်။",
+                'telegram_status' => 'simulated_local',
+                'created_at' => Carbon::now()->subHours(6),
+            ]);
         }
 
         // Contract 2: CNT-2026-002 (Pending Tenant Signature)
@@ -919,8 +1078,8 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        $this->command->info('Phase 4 Seeding completed successfully!');
-        $this->command->info('Contract 1: CNT-2026-001 (Active, 3 versions with visual diffs)');
+        $this->command->info('Phase 4 & Phase 5 Seeding completed successfully!');
+        $this->command->info('Contract 1: CNT-2026-001 (Active, 3 versions with visual diffs, 4 rent payment records, 3 reminder logs)');
         $this->command->info('Contract 2: CNT-2026-002 (Pending tenant review)');
         $this->command->info('Admin: admin@propdirect.com / password (Secondary: admin1234)');
         $this->command->info('Owner: owner@propdirect.com / password (with 6 Yangon properties)');

@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Contract;
+use App\Models\LawyerInquiry;
 use App\Models\LawyerProfile;
 use App\Models\OwnerVerification;
 use App\Models\Property;
+use App\Models\RentPayment;
 use App\Models\SearchLog;
 use App\Models\User;
 use App\Models\UserFeedback;
+use App\Models\ViewingRequest;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -28,6 +32,10 @@ class DashboardController extends Controller
 
         if ($user->isOwner()) {
             return $this->ownerDashboard($request, $user);
+        }
+
+        if ($user->isLawyer()) {
+            return $this->lawyerDashboard($request, $user);
         }
 
         return $this->seekerDashboard($request, $user);
@@ -192,6 +200,35 @@ class DashboardController extends Controller
     protected function ownerDashboard(Request $request, User $user): Response
     {
         $properties = Property::where('owner_id', $user->id)->latest()->take(6)->get();
+        $contracts = Contract::with(['property', 'tenant'])->where('owner_id', $user->id)->get();
+        $contractIds = $contracts->pluck('id');
+
+        $currentMonth = Carbon::today()->format('Y-m');
+        $allPayments = RentPayment::whereIn('contract_id', $contractIds)->get();
+
+        $activeContracts = $contracts->where('status', 'active');
+        $expiringContractsCount = $activeContracts->filter(function ($c) {
+            if (! $c->end_date) return false;
+            $diff = Carbon::today()->diffInDays(Carbon::parse($c->end_date)->startOfDay(), false);
+            return $diff >= 0 && $diff <= 30;
+        })->count();
+
+        $collectedThisMonth = (float) $allPayments->where('status', 'paid')
+            ->filter(fn ($p) => $p->paid_at && $p->paid_at->format('Y-m') === $currentMonth)
+            ->sum('amount');
+
+        $pendingViewings = ViewingRequest::with(['property', 'seeker'])
+            ->where('owner_id', $user->id)
+            ->where('status', 'pending')
+            ->latest()
+            ->take(5)
+            ->get();
+
+        $recentPayments = RentPayment::with(['contract.property', 'contract.tenant'])
+            ->whereIn('contract_id', $contractIds)
+            ->latest()
+            ->take(5)
+            ->get();
 
         return Inertia::render('Dashboard', [
             'role' => 'owner',
@@ -199,20 +236,95 @@ class DashboardController extends Controller
                 'total' => Property::where('owner_id', $user->id)->count(),
                 'available' => Property::where('owner_id', $user->id)->where('status', 'available')->count(),
                 'rented' => Property::where('owner_id', $user->id)->where('status', 'rented')->count(),
+                'collected_this_month' => $collectedThisMonth,
+                'pending_viewings_count' => ViewingRequest::where('owner_id', $user->id)->where('status', 'pending')->count(),
+                'active_contracts_count' => $activeContracts->count(),
+                'expiring_contracts_count' => $expiringContractsCount,
             ],
             'myProperties' => $properties,
+            'pendingViewings' => $pendingViewings,
+            'recentPayments' => $recentPayments,
+            'activeContract' => $activeContracts->first(),
         ]);
     }
 
     protected function seekerDashboard(Request $request, User $user): Response
     {
+        $contracts = Contract::with(['property.owner', 'owner', 'latestVersion'])
+            ->where('tenant_id', $user->id)
+            ->get();
+
+        $activeContract = $contracts->firstWhere('status', 'active');
+        $daysToExpiry = null;
+        if ($activeContract && $activeContract->end_date) {
+            $daysToExpiry = Carbon::today()->diffInDays(Carbon::parse($activeContract->end_date)->startOfDay(), false);
+        }
+
+        $myPayments = RentPayment::with(['contract.property', 'contract.owner'])
+            ->whereIn('contract_id', $contracts->pluck('id'))
+            ->orderBy('due_date', 'asc')
+            ->get();
+
+        $today = Carbon::today()->toDateString();
+        $nextDuePayment = $myPayments->whereIn('status', ['pending', 'overdue', 'under_review'])
+            ->where('due_date', '>=', $today)
+            ->sortBy('due_date')
+            ->first();
+
+        $myViewings = ViewingRequest::with(['property.owner', 'owner'])
+            ->where('seeker_id', $user->id)
+            ->latest()
+            ->take(5)
+            ->get();
+
+        $myInquiries = LawyerInquiry::with(['lawyerProfile', 'lawyerUser'])
+            ->where('client_id', $user->id)
+            ->latest()
+            ->take(5)
+            ->get();
+
         $featuredProperties = Property::where('status', 'available')->latest()->take(6)->get();
         $verifiedLawyers = LawyerProfile::with('user:id,name,phone,avatar')->where('status', 'approved')->take(3)->get();
 
         return Inertia::render('Dashboard', [
-            'role' => $user->role,
+            'role' => 'seeker',
+            'seekerMetrics' => [
+                'has_active_contract' => $activeContract !== null,
+                'days_to_expiry' => $daysToExpiry,
+                'next_due_amount' => $nextDuePayment ? (float) $nextDuePayment->amount : 0,
+                'next_due_date' => $nextDuePayment?->due_date?->toDateString(),
+                'active_viewings_count' => $myViewings->whereIn('status', ['pending', 'rescheduled', 'accepted'])->count(),
+                'total_contracts' => $contracts->count(),
+            ],
+            'activeContract' => $activeContract,
+            'nextDuePayment' => $nextDuePayment,
+            'recentPayments' => $myPayments->take(5)->values(),
+            'myViewings' => $myViewings,
+            'myInquiries' => $myInquiries,
             'featuredProperties' => $featuredProperties,
             'verifiedLawyers' => $verifiedLawyers,
+        ]);
+    }
+
+    protected function lawyerDashboard(Request $request, User $user): Response
+    {
+        $lawyerProfile = LawyerProfile::where('user_id', $user->id)->first();
+        $inquiries = LawyerInquiry::with(['client', 'property'])
+            ->where('lawyer_user_id', $user->id)
+            ->latest()
+            ->get();
+
+        return Inertia::render('Dashboard', [
+            'role' => 'lawyer',
+            'lawyerProfile' => $lawyerProfile,
+            'lawyerMetrics' => [
+                'pending_inquiries' => $inquiries->where('status', 'pending')->count(),
+                'active_cases' => $inquiries->where('status', 'accepted')->count(),
+                'completed_cases' => $inquiries->where('status', 'completed')->count(),
+                'total_inquiries' => $inquiries->count(),
+                'standard_fee' => $lawyerProfile ? (float) $lawyerProfile->consultation_fee : 0,
+            ],
+            'recentInquiries' => $inquiries->take(6)->values(),
         ]);
     }
 }

@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\ViewingRequest;
 use App\Services\ContractDiffService;
 use App\Services\MyanmarFontService;
+use App\Services\RentManagementService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -347,6 +348,9 @@ class ContractController extends Controller
             $contract->status = 'active';
             $contract->activated_at = now();
             $contract->property()->update(['status' => 'rented']);
+
+            // Auto-generate monthly rent payment schedule
+            RentManagementService::generateScheduleForContract($contract);
 
             // Notify both parties
             AppNotification::create([

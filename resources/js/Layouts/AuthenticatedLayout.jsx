@@ -1,5 +1,6 @@
 import ApplicationLogo from '@/Components/ApplicationLogo';
 import RoleBadge from '@/Components/RoleBadge';
+import DemoRoleSwitcher from '@/Components/DemoRoleSwitcher';
 import { useLanguage } from '@/Contexts/LanguageContext';
 import { useTheme } from '@/Contexts/ThemeContext';
 import { Link, useForm, usePage } from '@inertiajs/react';
@@ -28,6 +29,7 @@ import {
     PanelLeftClose,
     PanelLeftOpen,
     PlusCircle,
+    Receipt,
     Scale,
     Search,
     Settings,
@@ -385,6 +387,16 @@ export default function AuthenticatedLayout({ header, breadcrumbs, children }) {
                                                     >
                                                         {t('nav_contracts') || 'Lease Contracts'}
                                                     </Link>
+                                                    <Link
+                                                        href={route('owner.rent-payments.index')}
+                                                        className={`block px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
+                                                            route().current('owner.rent-payments.*')
+                                                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 font-bold'
+                                                                : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                                                        }`}
+                                                    >
+                                                        {t('nav_owner_rent') || 'Rent & Reminders'}
+                                                    </Link>
                                                 </div>
                                             )}
                                         </div>
@@ -450,8 +462,24 @@ export default function AuthenticatedLayout({ header, breadcrumbs, children }) {
                                 </div>
                             )}
 
-                            {/* USER TRANSACTIONS & INQUIRIES (Seekers & Owners) */}
-                            {!isAdmin && (
+                            {/* OWNER SPECIFIC LEGAL INQUIRIES */}
+                            {isOwner && (
+                                <Link
+                                    href={route('my-legal-inquiries.index')}
+                                    className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition ${
+                                        route().current('my-legal-inquiries.*')
+                                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 font-bold'
+                                            : 'text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800/60 hover:text-slate-900 dark:hover:text-white'
+                                    } ${collapsed ? 'justify-center px-2' : ''}`}
+                                    title={t('nav_my_legal') || 'Legal Inquiries'}
+                                >
+                                    <Scale className="h-4 w-4 shrink-0 text-amber-500" />
+                                    {!collapsed && <span>{t('nav_my_legal') || 'Legal Inquiries'}</span>}
+                                </Link>
+                            )}
+
+                            {/* SEEKER / TENANT USER TRANSACTIONS & INQUIRIES */}
+                            {!isAdmin && !isOwner && (
                                 <>
                                     <Link
                                         href={route('my-viewings.index')}
@@ -490,6 +518,19 @@ export default function AuthenticatedLayout({ header, breadcrumbs, children }) {
                                     >
                                         <FileText className="h-4 w-4 shrink-0 text-emerald-600" />
                                         {!collapsed && <span>{t('nav_my_contracts')}</span>}
+                                    </Link>
+
+                                    <Link
+                                        href={route('my-rent.index')}
+                                        className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition ${
+                                            route().current('my-rent.*')
+                                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 font-bold'
+                                                : 'text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800/60 hover:text-slate-900 dark:hover:text-white'
+                                        } ${collapsed ? 'justify-center px-2' : ''}`}
+                                        title={t('nav_my_rent') || 'My Rent & Bills'}
+                                    >
+                                        <Receipt className="h-4 w-4 shrink-0 text-emerald-600" />
+                                        {!collapsed && <span>{t('nav_my_rent') || 'My Rent & Bills'}</span>}
                                     </Link>
                                 </>
                             )}
@@ -1031,6 +1072,9 @@ export default function AuthenticatedLayout({ header, breadcrumbs, children }) {
                     </div>
                 </div>
             )}
+
+            {/* 1-Click Demo Portfolio Role Switcher */}
+            <DemoRoleSwitcher />
         </div>
     );
 }

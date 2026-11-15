@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import RoleBadge from '@/Components/RoleBadge';
+import { formatDisplayDate, formatDisplayDateTime } from '@/utils/dateFormatter';
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ShieldCheck,
@@ -20,6 +21,14 @@ import {
     MessageSquare,
     Sparkles,
     ShieldAlert,
+    CreditCard,
+    GitCompare,
+    Receipt,
+    Calendar,
+    Unlock,
+    UploadCloud,
+    FileText,
+    Check,
 } from 'lucide-react';
 
 export default function Dashboard({
@@ -31,6 +40,16 @@ export default function Dashboard({
     activityFeed = { today: [], yesterday: [], this_week: [] },
     ownerMetrics,
     myProperties = [],
+    pendingViewings = [],
+    recentPayments = [],
+    activeContract,
+    seekerMetrics,
+    nextDuePayment,
+    myViewings = [],
+    myInquiries = [],
+    lawyerProfile,
+    lawyerMetrics,
+    recentInquiries = [],
     featuredProperties = [],
     verifiedLawyers = [],
 }) {
@@ -42,6 +61,8 @@ export default function Dashboard({
 
     const isAdmin = user?.role === 'admin';
     const isOwner = user?.role === 'owner' || user?.is_verified_owner;
+    const isLawyer = user?.role === 'lawyer';
+    const isSeeker = !isAdmin && !isOwner && !isLawyer;
 
     // Helper for trend bar max height calculation
     const maxTrendVal = Math.max(
@@ -405,102 +426,545 @@ export default function Dashboard({
                     </div>
                 )}
 
-                {/* OWNER / SEEKER DASHBOARD VIEW */}
-                {!isAdmin && (
+                {/* OWNER PORTFOLIO DASHBOARD VIEW */}
+                {isOwner && ownerMetrics && (
                     <div className="space-y-8">
                         {/* Welcome Banner */}
-                        <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-gradient-to-r from-emerald-600 to-teal-700 p-6 text-white shadow-lg">
+                        <div className="rounded-3xl border border-slate-200 dark:border-zinc-800 bg-gradient-to-r from-emerald-600 via-teal-700 to-slate-900 p-6 sm:p-8 text-white shadow-lg">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                                 <div>
-                                    <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-800/60 px-3 py-1 text-xs font-bold text-emerald-100">
+                                    <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-800/60 px-3 py-1 text-xs font-bold text-emerald-100 border border-emerald-400/30">
                                         <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
-                                        Direct P2P Real Estate Platform
+                                        Verified Property Owner Hub
                                     </div>
                                     <h2 className="text-xl sm:text-2xl font-black mt-2">
                                         Welcome, {user.name}
                                     </h2>
                                     <p className="text-xs text-emerald-100 mt-1 max-w-xl">
-                                        Find verified Yangon properties, connect directly with genuine owners, and access Bar Council certified legal advice without paying broker commissions.
+                                        Manage your Yangon rental portfolio, review tenant viewing appointments, inspect digital lease negotiations, and track monthly KBZPay/WavePay rent collections.
                                     </p>
                                 </div>
 
-                                <div className="flex items-center gap-2 shrink-0">
+                                <div className="flex flex-wrap items-center gap-2 shrink-0">
                                     <Link
-                                        href={route('properties.index')}
+                                        href={route('owner.properties.create')}
                                         className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-emerald-800 shadow-md hover:bg-emerald-50 transition"
                                     >
-                                        <Compass className="h-4 w-4" />
-                                        Browse Properties
+                                        <Building2 className="h-4 w-4" />
+                                        + Post New Unit
                                     </Link>
-                                    {isOwner && (
-                                        <Link
-                                            href={route('owner.properties.create')}
-                                            className="inline-flex items-center gap-2 rounded-xl bg-emerald-950 px-4 py-2.5 text-xs font-bold text-white shadow-md hover:bg-emerald-900 transition"
-                                        >
-                                            + Post Property
-                                        </Link>
-                                    )}
+                                    <Link
+                                        href={route('owner.rent-payments.index')}
+                                        className="inline-flex items-center gap-2 rounded-xl bg-emerald-950 px-4 py-2.5 text-xs font-bold text-white shadow-md hover:bg-emerald-900 transition border border-emerald-700/50"
+                                    >
+                                        <Receipt className="h-4 w-4" />
+                                        Rent Ledger & Scanner
+                                    </Link>
                                 </div>
                             </div>
                         </div>
 
-                        {/* Owner Stats if Owner */}
-                        {isOwner && ownerMetrics && (
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                                <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs">
-                                    <div className="text-xs text-slate-500 uppercase font-semibold">Total Properties</div>
-                                    <div className="text-3xl font-black text-slate-900 dark:text-white mt-2">{ownerMetrics.total}</div>
+                        {/* Owner KPI Metric Cards */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Listed Units</span>
+                                <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+                                    {ownerMetrics.total || 0}
                                 </div>
-                                <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs">
-                                    <div className="text-xs text-emerald-600 uppercase font-semibold">Available for Rent/Sale</div>
-                                    <div className="text-3xl font-black text-emerald-600 mt-2">{ownerMetrics.available}</div>
+                                <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">
+                                    {ownerMetrics.available || 0} Available • {ownerMetrics.rented || 0} Rented
                                 </div>
-                                <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs">
-                                    <div className="text-xs text-blue-600 uppercase font-semibold">Rented / In Contract</div>
-                                    <div className="text-3xl font-black text-blue-600 mt-2">{ownerMetrics.rented}</div>
+                            </div>
+
+                            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Collected This Month</span>
+                                <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+                                    {Number(ownerMetrics.collected_this_month || 0).toLocaleString()} Ks
+                                </div>
+                                <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">
+                                    Verified receipts issued
+                                </div>
+                            </div>
+
+                            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Pending Viewings</span>
+                                <div className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">
+                                    {ownerMetrics.pending_viewings_count || 0}
+                                </div>
+                                <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">
+                                    Awaiting appointment response
+                                </div>
+                            </div>
+
+                            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Active Leases</span>
+                                <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1">
+                                    {ownerMetrics.active_contracts_count || 0}
+                                </div>
+                                <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">
+                                    {ownerMetrics.expiring_contracts_count || 0} Expiring (&lt;30d)
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Owner Quick Action Cards */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <Link
+                                href={route('owner.properties.create')}
+                                className="p-4 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-emerald-500 transition shadow-xs group"
+                            >
+                                <div className="h-9 w-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition">
+                                    <Building2 className="h-5 w-5" />
+                                </div>
+                                <h4 className="mt-3 text-xs font-bold text-slate-900 dark:text-white">Post New Property</h4>
+                                <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">List a unit in Sanchaung, Hlaing or Yangon townships.</p>
+                            </Link>
+
+                            <Link
+                                href={route('owner.viewings.index')}
+                                className="p-4 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-amber-500 transition shadow-xs group"
+                            >
+                                <div className="h-9 w-9 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 flex items-center justify-center group-hover:scale-110 transition">
+                                    <Calendar className="h-5 w-5" />
+                                </div>
+                                <h4 className="mt-3 text-xs font-bold text-slate-900 dark:text-white">Review Viewing Requests</h4>
+                                <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">Accept, reschedule, or chat directly with seekers.</p>
+                            </Link>
+
+                            <Link
+                                href="/contracts/1"
+                                className="p-4 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-purple-500 transition shadow-xs group"
+                            >
+                                <div className="h-9 w-9 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 flex items-center justify-center group-hover:scale-110 transition">
+                                    <GitCompare className="h-5 w-5" />
+                                </div>
+                                <h4 className="mt-3 text-xs font-bold text-slate-900 dark:text-white">Visual Contract Diff-Tracker</h4>
+                                <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">Audit version negotiation diffs for CNT-2026-001.</p>
+                            </Link>
+
+                            <Link
+                                href={route('owner.rent-payments.index')}
+                                className="p-4 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-blue-500 transition shadow-xs group"
+                            >
+                                <div className="h-9 w-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 flex items-center justify-center group-hover:scale-110 transition">
+                                    <Receipt className="h-5 w-5" />
+                                </div>
+                                <h4 className="mt-3 text-xs font-bold text-slate-900 dark:text-white">Rent Hub & Scanner</h4>
+                                <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">Approve KBZPay slips & run Telegram reminder scanner.</p>
+                            </Link>
+                        </div>
+
+                        {/* Owner Overview Tables: Pending Viewings & Recent Payments */}
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            {/* Pending Viewing Inquiries */}
+                            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs">
+                                <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-3">
+                                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+                                        <Calendar className="h-4 w-4 text-emerald-600" />
+                                        <span>Incoming Viewing Inquiries</span>
+                                    </h3>
+                                    <Link href={route('owner.viewings.index')} className="text-xs font-bold text-emerald-600 hover:underline">
+                                        View all →
+                                    </Link>
+                                </div>
+
+                                <div className="mt-4 divide-y divide-slate-100 dark:divide-zinc-800">
+                                    {pendingViewings.length > 0 ? (
+                                        pendingViewings.map((v) => (
+                                            <div key={v.id} className="py-3 flex items-center justify-between gap-3 text-xs">
+                                                <div className="min-w-0">
+                                                    <div className="font-bold text-slate-900 dark:text-white truncate">
+                                                        {v.seeker?.name}
+                                                    </div>
+                                                    <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                                                        {v.property?.title} • {formatDisplayDate(v.preferred_date)} ({v.preferred_time})
+                                                    </div>
+                                                </div>
+                                                <Link
+                                                    href={route('owner.viewings.index')}
+                                                    className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold text-[11px] shrink-0"
+                                                >
+                                                    Manage
+                                                </Link>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="py-8 text-center text-xs text-slate-400">
+                                            No pending viewing requests right now.
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Recent Rent Payments */}
+                            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs">
+                                <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-3">
+                                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+                                        <Receipt className="h-4 w-4 text-blue-600" />
+                                        <span>Recent Rent Ledger Activity</span>
+                                    </h3>
+                                    <Link href={route('owner.rent-payments.index')} className="text-xs font-bold text-blue-600 hover:underline">
+                                        Full Ledger →
+                                    </Link>
+                                </div>
+
+                                <div className="mt-4 divide-y divide-slate-100 dark:divide-zinc-800">
+                                    {recentPayments.length > 0 ? (
+                                        recentPayments.map((p) => (
+                                            <div key={p.id} className="py-3 flex items-center justify-between gap-3 text-xs">
+                                                <div className="min-w-0">
+                                                    <div className="font-bold text-slate-900 dark:text-white truncate">
+                                                        Month {p.billing_month} • {Number(p.amount).toLocaleString()} Ks
+                                                    </div>
+                                                    <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                                                        {p.contract?.property?.title} ({p.contract?.tenant?.name})
+                                                    </div>
+                                                </div>
+                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
+                                                    p.status === 'paid'
+                                                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                                        : p.status === 'under_review'
+                                                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                                        : p.status === 'overdue'
+                                                        ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                                                        : 'bg-slate-100 text-slate-700 dark:bg-zinc-800 dark:text-zinc-300'
+                                                }`}>
+                                                    {p.status}
+                                                </span>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="py-8 text-center text-xs text-slate-400">
+                                            No rent payment activity recorded yet.
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* SEEKER / TENANT DASHBOARD VIEW */}
+                {isSeeker && (
+                    <div className="space-y-8">
+                        {/* Active Lease Hero Card */}
+                        {activeContract ? (
+                            <div className="rounded-3xl border border-emerald-300 dark:border-emerald-800 bg-gradient-to-r from-emerald-600 via-teal-700 to-slate-900 p-6 sm:p-8 text-white shadow-xl">
+                                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                                    <div className="space-y-2">
+                                        <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-800/80 px-3 py-1 text-xs font-bold text-emerald-100 border border-emerald-400/40">
+                                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
+                                            <span>Active Lease Agreement • {activeContract.contract_code}</span>
+                                        </div>
+                                        <h2 className="text-2xl sm:text-3xl font-black">
+                                            {activeContract.property?.title}
+                                        </h2>
+                                        <p className="text-xs text-emerald-100 max-w-xl">
+                                            Landlord: <strong>{activeContract.owner?.name}</strong> • Monthly Rent: <strong>{Number(activeContract.monthly_rent).toLocaleString()} MMK</strong> (Due Day: {activeContract.rent_due_day}th)
+                                        </p>
+                                        <div className="text-xs text-emerald-200 font-mono pt-1">
+                                            Lease Term: {formatDisplayDate(activeContract.start_date)} ~ {formatDisplayDate(activeContract.end_date)}
+                                            {seekerMetrics?.days_to_expiry !== null && (
+                                                <span className="ml-2 font-bold text-amber-300">
+                                                    ({seekerMetrics.days_to_expiry} days remaining)
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div className="flex flex-wrap lg:flex-col items-start gap-2.5 shrink-0">
+                                        <Link
+                                            href={route('my-rent.index')}
+                                            className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-emerald-800 shadow-md hover:bg-emerald-50 transition"
+                                        >
+                                            <UploadCloud className="h-4 w-4" />
+                                            Submit KBZPay/WavePay Proof
+                                        </Link>
+                                        <Link
+                                            href={`/contracts/${activeContract.id}`}
+                                            className="inline-flex items-center gap-2 rounded-xl bg-emerald-950 px-4 py-2.5 text-xs font-bold text-white shadow-md hover:bg-emerald-900 transition border border-emerald-600/40"
+                                        >
+                                            <GitCompare className="h-4 w-4" />
+                                            Open Contract Diff-Tracker
+                                        </Link>
+                                    </div>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="rounded-3xl border border-slate-200 dark:border-zinc-800 bg-gradient-to-r from-emerald-600 to-teal-700 p-6 sm:p-8 text-white shadow-lg">
+                                <h2 className="text-2xl font-black">Welcome, {user.name}</h2>
+                                <p className="text-xs text-emerald-100 mt-1 max-w-xl">
+                                    Explore verified Yangon apartments, schedule viewing visits, negotiate terms with landlords, and execute secure digital rental agreements.
+                                </p>
+                                <div className="mt-4 flex gap-3">
+                                    <Link
+                                        href={route('properties.index')}
+                                        className="px-4 py-2 rounded-xl bg-white text-emerald-800 text-xs font-bold shadow-xs hover:bg-emerald-50 transition"
+                                    >
+                                        Browse Available Units
+                                    </Link>
                                 </div>
                             </div>
                         )}
 
-                        {/* Quick Action Grid */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs">
-                                <div className="h-9 w-9 rounded-xl bg-teal-50 dark:bg-teal-950/40 text-teal-600 flex items-center justify-center">
-                                    <Compass className="h-5 w-5" />
+                        {/* Seeker Quick Action Grid */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <Link
+                                href="/contracts/1"
+                                className="p-4 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-emerald-500 transition shadow-xs group"
+                            >
+                                <div className="h-9 w-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition">
+                                    <GitCompare className="h-5 w-5" />
                                 </div>
-                                <h4 className="mt-3 text-sm font-bold text-slate-900 dark:text-white">Yangon Marketplace</h4>
-                                <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-                                    Explore verified apartments, condos, and houses in Sanchaung, Hlaing, Yankin, and across 33 townships.
-                                </p>
-                                <Link href={route('properties.index')} className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-emerald-600 hover:underline">
-                                    Browse listings →
-                                </Link>
-                            </div>
+                                <h4 className="mt-3 text-xs font-bold text-slate-900 dark:text-white">Contract Diff-Tracker</h4>
+                                <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">Inspect visual red/green clause deltas across 3 versions.</p>
+                            </Link>
 
-                            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs">
-                                <div className="h-9 w-9 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 flex items-center justify-center">
+                            <Link
+                                href={route('my-rent.index')}
+                                className="p-4 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-blue-500 transition shadow-xs group"
+                            >
+                                <div className="h-9 w-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 flex items-center justify-center group-hover:scale-110 transition">
+                                    <Receipt className="h-5 w-5" />
+                                </div>
+                                <h4 className="mt-3 text-xs font-bold text-slate-900 dark:text-white">Upload Payment Proof</h4>
+                                <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">Pay via KBZPay QR, WavePay or AYA Pay with digital receipt.</p>
+                            </Link>
+
+                            <Link
+                                href={route('my-viewings.index')}
+                                className="p-4 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-amber-500 transition shadow-xs group"
+                            >
+                                <div className="h-9 w-9 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 flex items-center justify-center group-hover:scale-110 transition">
+                                    <Calendar className="h-5 w-5" />
+                                </div>
+                                <h4 className="mt-3 text-xs font-bold text-slate-900 dark:text-white">My Viewing Appointments</h4>
+                                <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">Direct P2P messaging & unlocked landlord contact numbers.</p>
+                            </Link>
+
+                            <Link
+                                href={route('my-legal-inquiries.index')}
+                                className="p-4 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-purple-500 transition shadow-xs group"
+                            >
+                                <div className="h-9 w-9 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 flex items-center justify-center group-hover:scale-110 transition">
                                     <Scale className="h-5 w-5" />
                                 </div>
-                                <h4 className="mt-3 text-sm font-bold text-slate-900 dark:text-white">Legal Document Safety</h4>
-                                <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-                                    Connect directly with Bar Council Advocates for BCC approval, 60-year grant checks, and tenancy contracts.
-                                </p>
-                                <Link href={route('lawyers.index')} className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-amber-600 hover:underline">
-                                    Find certified lawyer →
+                                <h4 className="mt-3 text-xs font-bold text-slate-900 dark:text-white">Legal Consultation Desk</h4>
+                                <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">Hire verified Bar Council advocates for title check.</p>
+                            </Link>
+                        </div>
+
+                        {/* Seeker Tables: Upcoming Rent & Scheduled Viewings */}
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            {/* Monthly Rent Payments Schedule */}
+                            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs">
+                                <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-3">
+                                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+                                        <Receipt className="h-4 w-4 text-emerald-600" />
+                                        <span>Monthly Rent Schedule</span>
+                                    </h3>
+                                    <Link href={route('my-rent.index')} className="text-xs font-bold text-emerald-600 hover:underline">
+                                        Open My Rent →
+                                    </Link>
+                                </div>
+
+                                <div className="mt-4 divide-y divide-slate-100 dark:divide-zinc-800">
+                                    {recentPayments.length > 0 ? (
+                                        recentPayments.map((p) => (
+                                            <div key={p.id} className="py-3 flex items-center justify-between gap-3 text-xs">
+                                                <div>
+                                                    <div className="font-bold text-slate-900 dark:text-white">
+                                                        Month {p.billing_month} • {Number(p.amount).toLocaleString()} Ks
+                                                    </div>
+                                                    <div className="text-[11px] text-slate-500 dark:text-zinc-400">
+                                                        Due: {formatDisplayDate(p.due_date)} {p.payment_method && `• Via ${p.payment_method.toUpperCase()}`}
+                                                    </div>
+                                                </div>
+                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                                    p.status === 'paid'
+                                                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                                        : p.status === 'under_review'
+                                                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                                        : p.status === 'overdue'
+                                                        ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                                                        : 'bg-slate-100 text-slate-700 dark:bg-zinc-800 dark:text-zinc-300'
+                                                }`}>
+                                                    {p.status}
+                                                </span>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="py-8 text-center text-xs text-slate-400">
+                                            No rent bills generated yet.
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Scheduled Viewings */}
+                            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs">
+                                <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-3">
+                                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+                                        <Calendar className="h-4 w-4 text-blue-600" />
+                                        <span>My Scheduled Viewings</span>
+                                    </h3>
+                                    <Link href={route('my-viewings.index')} className="text-xs font-bold text-blue-600 hover:underline">
+                                        All Appointments →
+                                    </Link>
+                                </div>
+
+                                <div className="mt-4 divide-y divide-slate-100 dark:divide-zinc-800">
+                                    {myViewings.length > 0 ? (
+                                        myViewings.map((v) => (
+                                            <div key={v.id} className="py-3 flex items-center justify-between gap-3 text-xs">
+                                                <div className="min-w-0">
+                                                    <div className="font-bold text-slate-900 dark:text-white truncate">
+                                                        {v.property?.title}
+                                                    </div>
+                                                    <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                                                        {formatDisplayDate(v.rescheduled_date || v.preferred_date)} ({v.rescheduled_time || v.preferred_time}) • Landlord: {v.owner?.name}
+                                                    </div>
+                                                </div>
+                                                <Link
+                                                    href={route('viewing.show', v.id)}
+                                                    className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold text-[11px] shrink-0"
+                                                >
+                                                    Chat
+                                                </Link>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="py-8 text-center text-xs text-slate-400">
+                                            No viewing appointments scheduled.
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* LAWYER LEGAL DESK DASHBOARD VIEW */}
+                {isLawyer && (
+                    <div className="space-y-8">
+                        {/* Welcome Banner */}
+                        <div className="rounded-3xl border border-slate-200 dark:border-zinc-800 bg-gradient-to-r from-indigo-700 via-slate-800 to-slate-900 p-6 sm:p-8 text-white shadow-lg">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div>
+                                    <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-900/80 px-3 py-1 text-xs font-bold text-indigo-200 border border-indigo-400/30">
+                                        <Scale className="h-3.5 w-3.5 text-amber-400" />
+                                        Bar Council Verified Advocate Desk
+                                    </div>
+                                    <h2 className="text-xl sm:text-2xl font-black mt-2">
+                                        Welcome, {user.name}
+                                    </h2>
+                                    <p className="text-xs text-indigo-100 mt-1 max-w-xl">
+                                        Review client legal inquiries, verify 60-year land grant records & BCC permits, quote legal fees, and provide certified legal oversight on tenancy contracts.
+                                    </p>
+                                </div>
+
+                                <Link
+                                    href={route('lawyer.inquiries.index')}
+                                    className="inline-flex items-center gap-2 rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-md transition shrink-0"
+                                >
+                                    <Scale className="h-4 w-4" />
+                                    Open Lawyer Workspace
+                                </Link>
+                            </div>
+                        </div>
+
+                        {/* Lawyer KPI Cards */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Pending Inquiries</span>
+                                <div className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">
+                                    {lawyerMetrics?.pending_inquiries || 0}
+                                </div>
+                                <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">Awaiting your fee quote</div>
+                            </div>
+
+                            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Active Cases</span>
+                                <div className="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1">
+                                    {lawyerMetrics?.active_cases || 0}
+                                </div>
+                                <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">In progress consultation</div>
+                            </div>
+
+                            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Completed Cases</span>
+                                <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+                                    {lawyerMetrics?.completed_cases || 0}
+                                </div>
+                                <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">Signed & notarized</div>
+                            </div>
+
+                            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Standard Fee Profile</span>
+                                <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+                                    {Number(lawyerMetrics?.standard_fee || 0).toLocaleString()} Ks
+                                </div>
+                                <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1 font-mono">
+                                    Lic: {lawyerProfile?.license_number || 'ADV-10492/2012'}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Recent Inquiries Table */}
+                        <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs">
+                            <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-3">
+                                <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+                                    <Scale className="h-4 w-4 text-amber-500" />
+                                    <span>Client Case Inquiries</span>
+                                </h3>
+                                <Link href={route('lawyer.inquiries.index')} className="text-xs font-bold text-amber-600 hover:underline">
+                                    Manage Inquiries Workspace →
                                 </Link>
                             </div>
 
-                            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs">
-                                <div className="h-9 w-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 flex items-center justify-center">
-                                    <ShieldCheck className="h-5 w-5" />
-                                </div>
-                                <h4 className="mt-3 text-sm font-bold text-slate-900 dark:text-white">Anti-Broker Verification</h4>
-                                <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-                                    Every owner is vetted with national registration cards and YESC electric bills to prevent broker inflation.
-                                </p>
-                                <Link href={route('owner.verification.index')} className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:underline">
-                                    Verify your ownership →
-                                </Link>
+                            <div className="mt-4 divide-y divide-slate-100 dark:divide-zinc-800">
+                                {recentInquiries.length > 0 ? (
+                                    recentInquiries.map((inq) => (
+                                        <div key={inq.id} className="py-3.5 flex items-center justify-between gap-3 text-xs">
+                                            <div className="min-w-0">
+                                                <div className="font-bold text-slate-900 dark:text-white truncate">
+                                                    Client: {inq.client?.name} • Service: {inq.service_type?.replace(/_/g, ' ').toUpperCase()}
+                                                </div>
+                                                <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate mt-0.5">
+                                                    Property: {inq.property?.title || 'General Property Inquiry'} • Preferred Date: {formatDisplayDate(inq.preferred_date)}
+                                                </div>
+                                                {inq.quoted_fee && (
+                                                    <div className="text-[11px] font-mono text-emerald-600 font-bold mt-0.5">
+                                                        Fee: {Number(inq.quoted_fee).toLocaleString()} Ks
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="flex items-center gap-2 shrink-0">
+                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                                    inq.status === 'completed'
+                                                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                                        : inq.status === 'accepted'
+                                                        ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
+                                                        : inq.status === 'pending'
+                                                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                                        : 'bg-slate-100 text-slate-700 dark:bg-zinc-800 dark:text-zinc-300'
+                                                }`}>
+                                                    {inq.status}
+                                                </span>
+                                                <Link
+                                                    href={route('lawyer.inquiries.index')}
+                                                    className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 text-slate-800 dark:text-zinc-200 font-bold text-[11px]"
+                                                >
+                                                    Open
+                                                </Link>
+                                            </div>
+                                        </div>
+                                    ))
+                                ) : (
+                                    <div className="py-8 text-center text-xs text-slate-400">
+                                        No client inquiries received yet.
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>

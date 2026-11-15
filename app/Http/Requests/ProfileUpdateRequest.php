@@ -30,6 +30,7 @@ class ProfileUpdateRequest extends FormRequest
             'nrc_number' => ['nullable', 'string', 'max:60'],
             'occupation' => ['nullable', 'string', 'max:100'],
             'current_address' => ['nullable', 'string', 'max:1000'],
+            'telegram_chat_id' => ['nullable', 'string', 'max:50'],
             'avatar' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
         ];
     }

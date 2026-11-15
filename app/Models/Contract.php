@@ -87,6 +87,11 @@ class Contract extends Model
         return $this->hasMany(RentPayment::class)->orderBy('due_date', 'asc');
     }
 
+    public function reminderLogs(): HasMany
+    {
+        return $this->hasMany(ReminderLog::class)->latest();
+    }
+
     public function isSignedByOwner(): bool
     {
         return ! is_null($this->owner_signed_at);

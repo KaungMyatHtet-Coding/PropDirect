@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AdminVerificationController;
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DemoSwitcherController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\LawyerDirectoryController;
 use App\Http\Controllers\LawyerInquiryController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\OwnerVerificationController;
 use App\Http\Controllers\OwnerViewingController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PropertyController;
+use App\Http\Controllers\RentPaymentController;
 use App\Http\Controllers\ViewingMessageController;
 use App\Http\Controllers\ViewingRequestController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +31,9 @@ Route::get('/', function () {
 Route::get('/properties', [PropertyController::class, 'index'])->name('properties.index');
 Route::get('/properties/{slug}', [PropertyController::class, 'show'])->name('properties.show');
 Route::get('/lawyers', [LawyerDirectoryController::class, 'index'])->name('lawyers.index');
+
+// 1-Click Portfolio Demo Role Switcher
+Route::post('/demo/switch-role', [DemoSwitcherController::class, 'switchRole'])->name('demo.switch-role');
 
 // Main Authenticated Dashboard
 Route::get('/dashboard', [DashboardController::class, 'index'])
@@ -68,6 +73,7 @@ Route::middleware('auth')->group(function () {
     // Direct P2P Messaging per Viewing Request
     Route::get('/viewings/{viewingRequest}', [ViewingMessageController::class, 'show'])->name('viewing.show');
     Route::post('/viewings/{viewingRequest}/messages', [ViewingMessageController::class, 'store'])->name('viewing.messages.store');
+    Route::post('/viewings/{viewingRequest}/dispute', [ViewingMessageController::class, 'dispute'])->name('viewing.dispute');
 
     // Lawyer Inquiries (Client Flow)
     Route::post('/lawyers/{lawyerProfile}/inquiries', [LawyerInquiryController::class, 'store'])->name('lawyer.inquiries.store');
@@ -79,6 +85,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/contracts/{contract}/revise', [ContractController::class, 'revise'])->name('contracts.revise');
     Route::post('/contracts/{contract}/sign', [ContractController::class, 'sign'])->name('contracts.sign');
     Route::post('/contracts/{contract}/terminate', [ContractController::class, 'terminate'])->name('contracts.terminate');
+
+    // Rent Ledger & Payment Proofs (Tenant)
+    Route::get('/my-rent', [RentPaymentController::class, 'tenantIndex'])->name('my-rent.index');
+    Route::post('/rent-payments/{rentPayment}/upload-proof', [RentPaymentController::class, 'uploadProof'])->name('rent-payments.upload-proof');
 
     // Owner Property & Viewing Management (Guarded by verified owner)
     Route::prefix('owner')->name('owner.')->middleware('verified.owner')->group(function () {
@@ -96,6 +106,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/contracts', [ContractController::class, 'ownerIndex'])->name('contracts.index');
         Route::get('/contracts/create', [ContractController::class, 'create'])->name('contracts.create');
         Route::post('/contracts', [ContractController::class, 'store'])->name('contracts.store');
+
+        // Owner Rent Ledger & Reminder Hub
+        Route::get('/rent-payments', [RentPaymentController::class, 'ownerIndex'])->name('rent-payments.index');
+        Route::post('/rent-payments/{rentPayment}/approve', [RentPaymentController::class, 'approveProof'])->name('rent-payments.approve');
+        Route::post('/rent-payments/{rentPayment}/reject', [RentPaymentController::class, 'rejectProof'])->name('rent-payments.reject');
+        Route::post('/rent-payments/trigger-reminders', [RentPaymentController::class, 'triggerReminders'])->name('rent-payments.trigger-reminders');
     });
 
     // Lawyer Inquiries Workspace (Guarded by lawyer role)

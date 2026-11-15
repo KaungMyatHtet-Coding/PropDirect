@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { useLanguage } from '@/Contexts/LanguageContext';
+import { formatDisplayDate } from '@/utils/dateFormatter';
 import { Head, Link } from '@inertiajs/react';
 import {
     Calendar,
@@ -15,15 +16,19 @@ import {
     Eye,
     FileText,
     GitCompare,
+    Receipt,
+    Send,
 } from 'lucide-react';
 
-export default function AdminTransactionsIndex({ viewings, inquiries, contracts, metrics }) {
+export default function AdminTransactionsIndex({ viewings, inquiries, contracts, rentPayments, reminderLogs, metrics }) {
     const { lang, t } = useLanguage();
-    const [activeTab, setActiveTab] = useState('viewings'); // 'viewings', 'inquiries', or 'contracts'
+    const [activeTab, setActiveTab] = useState('viewings'); // 'viewings', 'inquiries', 'contracts', or 'rent'
 
     const viewingList = viewings?.data || [];
     const inquiryList = inquiries?.data || [];
     const contractList = contracts?.data || [];
+    const rentList = rentPayments?.data || [];
+    const reminderList = reminderLogs?.data || [];
 
     return (
         <AuthenticatedLayout
@@ -98,6 +103,18 @@ export default function AdminTransactionsIndex({ viewings, inquiries, contracts,
                             {metrics?.total_contracts || 0}
                         </div>
                     </div>
+                    <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Total Rent Collected</span>
+                        <div className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+                            {Number(metrics?.total_rent_collected || 0).toLocaleString()} Ks
+                        </div>
+                    </div>
+                    <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Reminders Dispatched</span>
+                        <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1">
+                            {metrics?.total_reminders_dispatched || 0}
+                        </div>
+                    </div>
                 </div>
 
                 {/* 2. Navigation Tabs */}
@@ -140,6 +157,19 @@ export default function AdminTransactionsIndex({ viewings, inquiries, contracts,
                         <FileText className="h-4 w-4" />
                         <span>Lease Contracts ({contractList.length})</span>
                     </button>
+
+                    <button
+                        type="button"
+                        onClick={() => setActiveTab('rent')}
+                        className={`flex items-center gap-2 py-3 px-5 text-xs font-bold border-b-2 transition ${
+                            activeTab === 'rent'
+                                ? 'border-emerald-600 text-emerald-600 dark:text-emerald-400'
+                                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-white'
+                        }`}
+                    >
+                        <Receipt className="h-4 w-4" />
+                        <span>Rent & Reminders ({rentList.length})</span>
+                    </button>
                 </div>
 
                 {/* 3. Tab Contents */}
@@ -178,15 +208,22 @@ export default function AdminTransactionsIndex({ viewings, inquiries, contracts,
                                                 <span className="text-[10px] font-mono text-slate-400">{item.owner?.email}</span>
                                             </td>
                                             <td className="py-3 px-4">
-                                                <div>{item.rescheduled_date || item.preferred_date}</div>
+                                                <div>{formatDisplayDate(item.rescheduled_date || item.preferred_date)}</div>
                                                 <span className="text-[10px] text-slate-400">
                                                     {item.rescheduled_time || item.preferred_time}
                                                 </span>
                                             </td>
                                             <td className="py-3 px-4">
-                                                <span className="rounded-full bg-slate-100 dark:bg-zinc-800 px-2 py-0.5 text-[10px] font-bold capitalize">
-                                                    {item.status}
-                                                </span>
+                                                <div className="flex flex-col gap-1 items-start">
+                                                    <span className="rounded-full bg-slate-100 dark:bg-zinc-800 px-2 py-0.5 text-[10px] font-bold capitalize">
+                                                        {item.status}
+                                                    </span>
+                                                    {item.is_disputed && (
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 dark:bg-rose-950/80 px-2 py-0.5 text-[9px] font-bold text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
+                                                            ⚠️ Disputed
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </td>
                                             <td className="py-3 px-4">
                                                 {item.contact_unlocked ? (
@@ -202,16 +239,138 @@ export default function AdminTransactionsIndex({ viewings, inquiries, contracts,
                                             <td className="py-3 px-4 text-right">
                                                 <Link
                                                     href={route('viewing.show', item.id)}
-                                                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-zinc-200 hover:bg-slate-50"
+                                                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                                                        item.is_disputed
+                                                            ? 'border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100'
+                                                            : 'border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 hover:bg-slate-50'
+                                                    }`}
                                                 >
-                                                    <MessageSquare className="h-3 w-3" />
-                                                    <span>Chat</span>
+                                                    {item.is_disputed ? (
+                                                        <>
+                                                            <ShieldAlert className="h-3 w-3 text-rose-600" />
+                                                            <span>Investigate Chat</span>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <Lock className="h-3 w-3 text-slate-400" />
+                                                            <span>Chat (Shielded)</span>
+                                                        </>
+                                                    )}
                                                 </Link>
                                             </td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
+                        </div>
+                    </div>
+                )}
+
+                {activeTab === 'rent' && (
+                    <div className="space-y-6">
+                        {/* Rent Payments Ledger */}
+                        <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
+                            <div className="p-4 border-b border-slate-100 dark:border-zinc-800 font-bold text-xs text-slate-800 dark:text-zinc-200 flex items-center justify-between">
+                                <span>Platform Rent Payment Ledgers</span>
+                                <span className="font-mono text-slate-400">{rentList.length} recent bills</span>
+                            </div>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left text-xs">
+                                    <thead className="border-b border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-800/50 text-[10px] uppercase font-bold text-slate-500 dark:text-zinc-400">
+                                        <tr>
+                                            <th className="py-3 px-4">Billing Month</th>
+                                            <th className="py-3 px-4">Property</th>
+                                            <th className="py-3 px-4">Landlord</th>
+                                            <th className="py-3 px-4">Tenant</th>
+                                            <th className="py-3 px-4">Amount</th>
+                                            <th className="py-3 px-4">Method / Receipt</th>
+                                            <th className="py-3 px-4">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 dark:divide-zinc-800 font-medium">
+                                        {rentList.map((item) => (
+                                            <tr key={item.id} className="hover:bg-slate-50/60 dark:hover:bg-zinc-800/40">
+                                                <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
+                                                    {item.billing_month}
+                                                </td>
+                                                <td className="py-3 px-4">
+                                                    <div className="font-bold text-slate-900 dark:text-white truncate max-w-xs">
+                                                        {item.contract?.property?.title}
+                                                    </div>
+                                                    <span className="text-[10px] text-slate-400">{item.contract?.property?.township}</span>
+                                                </td>
+                                                <td className="py-3 px-4">
+                                                    <div className="font-bold text-slate-900 dark:text-white">{item.contract?.owner?.name}</div>
+                                                    <span className="text-[10px] font-mono text-slate-400">{item.contract?.owner?.email}</span>
+                                                </td>
+                                                <td className="py-3 px-4">
+                                                    <div className="font-bold text-slate-900 dark:text-white">{item.contract?.tenant?.name}</div>
+                                                    <span className="text-[10px] font-mono text-slate-400">{item.contract?.tenant?.email}</span>
+                                                </td>
+                                                <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
+                                                    {Number(item.amount).toLocaleString()} Ks
+                                                </td>
+                                                <td className="py-3 px-4">
+                                                    {item.receipt_number ? (
+                                                        <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 font-bold block">
+                                                            {item.receipt_number}
+                                                        </span>
+                                                    ) : item.payment_method ? (
+                                                        <span className="uppercase text-[11px] font-bold text-amber-600">
+                                                            {item.payment_method}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-slate-400">—</span>
+                                                    )}
+                                                </td>
+                                                <td className="py-3 px-4">
+                                                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold capitalize ${
+                                                        item.status === 'paid'
+                                                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                                            : item.status === 'under_review'
+                                                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                                            : item.status === 'overdue'
+                                                            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                                                            : 'bg-slate-100 text-slate-800 dark:bg-zinc-800 dark:text-zinc-300'
+                                                    }`}>
+                                                        {item.status.replace('_', ' ')}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {/* Automated Reminder Logs */}
+                        <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
+                            <div className="p-4 border-b border-slate-100 dark:border-zinc-800 font-bold text-xs text-slate-800 dark:text-zinc-200 flex items-center justify-between">
+                                <span>Recent Automated Reminder Dispatch Logs</span>
+                                <span className="font-mono text-slate-400">{reminderList.length} logged events</span>
+                            </div>
+                            <div className="divide-y divide-slate-100 dark:divide-zinc-800 text-xs">
+                                {reminderList.map((log) => (
+                                    <div key={log.id} className="p-4 space-y-1.5">
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2">
+                                                <span className="px-2 py-0.5 rounded font-mono text-[10px] font-bold uppercase bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300">
+                                                    {log.reminder_type}
+                                                </span>
+                                                <span className="font-bold text-slate-900 dark:text-white">
+                                                    {log.recipient?.name} ({log.recipient?.email})
+                                                </span>
+                                            </div>
+                                            <span className="font-mono text-[11px] text-slate-400">
+                                                {log.created_at ? log.created_at.substring(0, 19).replace('T', ' ') : ''}
+                                            </span>
+                                        </div>
+                                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/40 font-mono text-[11px] text-slate-600 dark:text-zinc-300 whitespace-pre-wrap">
+                                            {log.message_payload}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
                         </div>
                     </div>
                 )}
@@ -259,6 +418,115 @@ export default function AdminTransactionsIndex({ viewings, inquiries, contracts,
                                     ))}
                                 </tbody>
                             </table>
+                        </div>
+                    </div>
+                )}
+
+                {activeTab === 'rent' && (
+                    <div className="space-y-6">
+                        {/* Rent Payments Ledger */}
+                        <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
+                            <div className="p-4 border-b border-slate-100 dark:border-zinc-800 font-bold text-xs text-slate-800 dark:text-zinc-200 flex items-center justify-between">
+                                <span>Platform Rent Payment Ledgers</span>
+                                <span className="font-mono text-slate-400">{rentList.length} recent bills</span>
+                            </div>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left text-xs">
+                                    <thead className="border-b border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-800/50 text-[10px] uppercase font-bold text-slate-500 dark:text-zinc-400">
+                                        <tr>
+                                            <th className="py-3 px-4">Billing Month</th>
+                                            <th className="py-3 px-4">Property</th>
+                                            <th className="py-3 px-4">Landlord</th>
+                                            <th className="py-3 px-4">Tenant</th>
+                                            <th className="py-3 px-4">Amount</th>
+                                            <th className="py-3 px-4">Method / Receipt</th>
+                                            <th className="py-3 px-4">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 dark:divide-zinc-800 font-medium">
+                                        {rentList.map((item) => (
+                                            <tr key={item.id} className="hover:bg-slate-50/60 dark:hover:bg-zinc-800/40">
+                                                <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
+                                                    {item.billing_month}
+                                                </td>
+                                                <td className="py-3 px-4">
+                                                    <div className="font-bold text-slate-900 dark:text-white truncate max-w-xs">
+                                                        {item.contract?.property?.title}
+                                                    </div>
+                                                    <span className="text-[10px] text-slate-400">{item.contract?.property?.township}</span>
+                                                </td>
+                                                <td className="py-3 px-4">
+                                                    <div className="font-bold text-slate-900 dark:text-white">{item.contract?.owner?.name}</div>
+                                                    <span className="text-[10px] font-mono text-slate-400">{item.contract?.owner?.email}</span>
+                                                </td>
+                                                <td className="py-3 px-4">
+                                                    <div className="font-bold text-slate-900 dark:text-white">{item.contract?.tenant?.name}</div>
+                                                    <span className="text-[10px] font-mono text-slate-400">{item.contract?.tenant?.email}</span>
+                                                </td>
+                                                <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
+                                                    {Number(item.amount).toLocaleString()} Ks
+                                                </td>
+                                                <td className="py-3 px-4">
+                                                    {item.receipt_number ? (
+                                                        <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 font-bold block">
+                                                            {item.receipt_number}
+                                                        </span>
+                                                    ) : item.payment_method ? (
+                                                        <span className="uppercase text-[11px] font-bold text-amber-600">
+                                                            {item.payment_method}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-slate-400">—</span>
+                                                    )}
+                                                </td>
+                                                <td className="py-3 px-4">
+                                                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold capitalize ${
+                                                        item.status === 'paid'
+                                                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                                            : item.status === 'under_review'
+                                                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                                            : item.status === 'overdue'
+                                                            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                                                            : 'bg-slate-100 text-slate-800 dark:bg-zinc-800 dark:text-zinc-300'
+                                                    }`}>
+                                                        {item.status.replace('_', ' ')}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {/* Automated Reminder Logs */}
+                        <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
+                            <div className="p-4 border-b border-slate-100 dark:border-zinc-800 font-bold text-xs text-slate-800 dark:text-zinc-200 flex items-center justify-between">
+                                <span>Recent Automated Reminder Dispatch Logs</span>
+                                <span className="font-mono text-slate-400">{reminderList.length} logged events</span>
+                            </div>
+                            <div className="divide-y divide-slate-100 dark:divide-zinc-800 text-xs">
+                                {reminderList.map((log) => (
+                                    <div key={log.id} className="p-4 space-y-1.5">
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2">
+                                                <span className="px-2 py-0.5 rounded font-mono text-[10px] font-bold uppercase bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300">
+                                                    {log.reminder_type}
+                                                </span>
+                                                <span className="font-bold text-slate-900 dark:text-white">
+                                                    {log.recipient?.name} ({log.recipient?.email})
+                                                </span>
+                                            </div>
+                                            <span className="font-mono text-[11px] text-slate-400">
+                                                {log.created_at ? log.created_at.substring(0, 19).replace('T', ' ') : ''}
+                                            </span>
+                                        </div>
+                                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/40 font-mono text-[11px] text-slate-600 dark:text-zinc-300 whitespace-pre-wrap">
+                                            {log.message_payload}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
                         </div>
                     </div>
                 )}
@@ -332,6 +600,115 @@ export default function AdminTransactionsIndex({ viewings, inquiries, contracts,
                                     ))}
                                 </tbody>
                             </table>
+                        </div>
+                    </div>
+                )}
+
+                {activeTab === 'rent' && (
+                    <div className="space-y-6">
+                        {/* Rent Payments Ledger */}
+                        <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
+                            <div className="p-4 border-b border-slate-100 dark:border-zinc-800 font-bold text-xs text-slate-800 dark:text-zinc-200 flex items-center justify-between">
+                                <span>Platform Rent Payment Ledgers</span>
+                                <span className="font-mono text-slate-400">{rentList.length} recent bills</span>
+                            </div>
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left text-xs">
+                                    <thead className="border-b border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-800/50 text-[10px] uppercase font-bold text-slate-500 dark:text-zinc-400">
+                                        <tr>
+                                            <th className="py-3 px-4">Billing Month</th>
+                                            <th className="py-3 px-4">Property</th>
+                                            <th className="py-3 px-4">Landlord</th>
+                                            <th className="py-3 px-4">Tenant</th>
+                                            <th className="py-3 px-4">Amount</th>
+                                            <th className="py-3 px-4">Method / Receipt</th>
+                                            <th className="py-3 px-4">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 dark:divide-zinc-800 font-medium">
+                                        {rentList.map((item) => (
+                                            <tr key={item.id} className="hover:bg-slate-50/60 dark:hover:bg-zinc-800/40">
+                                                <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
+                                                    {item.billing_month}
+                                                </td>
+                                                <td className="py-3 px-4">
+                                                    <div className="font-bold text-slate-900 dark:text-white truncate max-w-xs">
+                                                        {item.contract?.property?.title}
+                                                    </div>
+                                                    <span className="text-[10px] text-slate-400">{item.contract?.property?.township}</span>
+                                                </td>
+                                                <td className="py-3 px-4">
+                                                    <div className="font-bold text-slate-900 dark:text-white">{item.contract?.owner?.name}</div>
+                                                    <span className="text-[10px] font-mono text-slate-400">{item.contract?.owner?.email}</span>
+                                                </td>
+                                                <td className="py-3 px-4">
+                                                    <div className="font-bold text-slate-900 dark:text-white">{item.contract?.tenant?.name}</div>
+                                                    <span className="text-[10px] font-mono text-slate-400">{item.contract?.tenant?.email}</span>
+                                                </td>
+                                                <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
+                                                    {Number(item.amount).toLocaleString()} Ks
+                                                </td>
+                                                <td className="py-3 px-4">
+                                                    {item.receipt_number ? (
+                                                        <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 font-bold block">
+                                                            {item.receipt_number}
+                                                        </span>
+                                                    ) : item.payment_method ? (
+                                                        <span className="uppercase text-[11px] font-bold text-amber-600">
+                                                            {item.payment_method}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-slate-400">—</span>
+                                                    )}
+                                                </td>
+                                                <td className="py-3 px-4">
+                                                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold capitalize ${
+                                                        item.status === 'paid'
+                                                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                                                            : item.status === 'under_review'
+                                                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                                            : item.status === 'overdue'
+                                                            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                                                            : 'bg-slate-100 text-slate-800 dark:bg-zinc-800 dark:text-zinc-300'
+                                                    }`}>
+                                                        {item.status.replace('_', ' ')}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        {/* Automated Reminder Logs */}
+                        <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
+                            <div className="p-4 border-b border-slate-100 dark:border-zinc-800 font-bold text-xs text-slate-800 dark:text-zinc-200 flex items-center justify-between">
+                                <span>Recent Automated Reminder Dispatch Logs</span>
+                                <span className="font-mono text-slate-400">{reminderList.length} logged events</span>
+                            </div>
+                            <div className="divide-y divide-slate-100 dark:divide-zinc-800 text-xs">
+                                {reminderList.map((log) => (
+                                    <div key={log.id} className="p-4 space-y-1.5">
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2">
+                                                <span className="px-2 py-0.5 rounded font-mono text-[10px] font-bold uppercase bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300">
+                                                    {log.reminder_type}
+                                                </span>
+                                                <span className="font-bold text-slate-900 dark:text-white">
+                                                    {log.recipient?.name} ({log.recipient?.email})
+                                                </span>
+                                            </div>
+                                            <span className="font-mono text-[11px] text-slate-400">
+                                                {log.created_at ? log.created_at.substring(0, 19).replace('T', ' ') : ''}
+                                            </span>
+                                        </div>
+                                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-800/40 font-mono text-[11px] text-slate-600 dark:text-zinc-300 whitespace-pre-wrap">
+                                            {log.message_payload}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
                         </div>
                     </div>
                 )}

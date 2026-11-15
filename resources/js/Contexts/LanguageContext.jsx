@@ -180,6 +180,22 @@ const translations = {
         contract_revise_btn: 'Propose Revision',
         contract_print_btn: 'Print / Save PDF',
         contract_new_version: 'Create New Version',
+
+        // Phase 5 Rent Ledger & Reminders
+        nav_owner_rent: 'Rent & Reminders',
+        nav_my_rent: 'My Rent & Bills',
+        rent_status_pending: 'Pending',
+        rent_status_under_review: 'Under Review',
+        rent_status_paid: 'Paid & Verified',
+        rent_status_overdue: 'Overdue',
+        rent_status_rejected: 'Proof Rejected',
+        rent_submit_proof_btn: 'Submit Payment Proof',
+        rent_view_receipt_btn: 'View Digital Receipt',
+        rent_print_receipt_btn: 'Print Receipt',
+        rent_approve_btn: 'Approve & Issue Receipt',
+        rent_trigger_reminders_btn: 'Run Auto-Reminder Scanner Now',
+        contract_expiry_remaining: 'Days Remaining',
+        contract_renewal_request: 'Request Renewal',
     },
 
     mm: {
@@ -359,6 +375,22 @@ const translations = {
         contract_revise_btn: 'ပြင်ဆင်ချက် အဆိုပြုမည်',
         contract_print_btn: 'စာချုပ် ပရင့်ထုတ်မည် / PDF သိမ်းမည်',
         contract_new_version: 'ဗားရှင်းအသစ် ရေးဆွဲမည်',
+
+        // Phase 5 Rent Ledger & Reminders
+        nav_owner_rent: 'အိမ်လခနှင့် သတိပေးချက်များ',
+        nav_my_rent: 'ကျွန်ုပ်၏ အိမ်လခမှတ်တမ်း',
+        rent_status_pending: 'ပေးချေရန် ကျန်ရှိဆဲ',
+        rent_status_under_review: 'စိစစ်ဆဲ',
+        rent_status_paid: 'ပေးချေပြီး',
+        rent_status_overdue: 'ရက်ကျော်လွန်',
+        rent_status_rejected: 'ငြင်းပယ်ထားသည်',
+        rent_submit_proof_btn: 'အိမ်လခ ပေးသွင်းမှု အထောက်အထားတင်မည်',
+        rent_view_receipt_btn: 'ပြေစာကြည့်ရန်',
+        rent_print_receipt_btn: 'ပြေစာ ပရင့်ထုတ်မည်',
+        rent_approve_btn: 'ငွေလက်ခံရရှိကြောင်း အတည်ပြုမည်',
+        rent_trigger_reminders_btn: 'သတိပေးချက်စနစ် ချက်ချင်းစမ်းသပ်ရန်',
+        contract_expiry_remaining: 'ရက် ကျန်ရှိ',
+        contract_renewal_request: 'စာချုပ်သက်တမ်းတိုးရန် တောင်းဆိုမည်',
     },
 };
 

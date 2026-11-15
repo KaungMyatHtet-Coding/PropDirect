@@ -188,4 +188,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(LawyerInquiry::class, 'lawyer_user_id');
     }
+
+    public function reminderLogs(): HasMany
+    {
+        return $this->hasMany(ReminderLog::class, 'recipient_id');
+    }
 }
